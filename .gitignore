@@ -1,0 +1,7 @@
+keys/private.pem
+keys/public.pem
+.env
+__pycache__/
+*.pyc
+.venv/
+securevote.db
