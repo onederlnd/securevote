@@ -29,9 +29,9 @@ Use this alongside the README roadmap to know exactly where to work.
 | --- | --- | --- |
 | [x] | `app/admin/routes.py` | `ElectionList` Resource (`GET`, `POST /admin/elections`), `Election` Resource (`PUT`, `DELETE /admin/elections/<id>`) |
 | [x] | `app/ballots/models.py` | `Election` model — name, candidates, open/close timestamps, status enum, public key ref |
-| [] | `app/ballots/crypto.py` | `generate_election_keypair()` — called on election creation |
-| [] | `app/db/migrations/` | Migration for the `elections` table |
-| [] | `tests/test_ballots.py` | Create election, guard rails (no edit on live, no reopen on closed) |
+| [x] | `app/ballots/crypto.py` | `generate_election_keypair()` — called on election creation |
+| [x] | `app/db/migrations/` | Migration for the `elections` table |
+| [x] | `tests/test_ballots.py` | Create election, guard rails (no edit on live, no reopen on closed) |
 
 ---
 
@@ -39,11 +39,11 @@ Use this alongside the README roadmap to know exactly where to work.
 
 | Check | File | Responsibility |
 | --- | --- | --- |
-| [] | `app/ballots/routes.py` | `BallotSubmit` Resource (`POST /ballots/submit`) — validate eligibility, window, structure, then persist |
-| [] | `app/ballots/models.py` | `Ballot` model — encrypted payload, timestamp, election ID (no voter linkage) |
-| [] | `app/ballots/crypto.py` | `encrypt_ballot(payload, public_key)`, `decrypt_ballot(ciphertext, private_key)` |
-| [] | `tests/test_ballots.py` | Submission happy path, encryption verified, plaintext never stored, invalid structure rejected |
-| [] | `tests/test_crypto.py` | Encrypt/decrypt round-trip, key pair generation, payload integrity |
+| [x] | `app/ballots/routes.py` | `BallotSubmit` Resource (`POST /ballots/submit`) — validate eligibility, window, structure, then persist |
+| [x] | `app/ballots/models.py` | `Ballot` model — encrypted payload, timestamp, election ID (no voter linkage) |
+| [x] | `app/ballots/crypto.py` | `encrypt_ballot(payload, public_key)`, `decrypt_ballot(ciphertext, private_key)` |
+| [x] | `tests/test_ballots.py` | Submission happy path, encryption verified, plaintext never stored, invalid structure rejected |
+| [x] | `tests/test_crypto.py` | Encrypt/decrypt round-trip, key pair generation, payload integrity |
 
 ---
 
@@ -51,11 +51,11 @@ Use this alongside the README roadmap to know exactly where to work.
 
 | Check | File | Responsibility |
 | --- | --- | --- |
-| [] | `app/ballots/models.py` | `Nullifier` model — hash of voter ID + election ID, append-only |
-| [] | `app/ballots/routes.py` | Nullifier check inside `BallotSubmit.post()` before accepting ballot |
-| [] | `app/ballots/crypto.py` | `derive_nullifier(voter_id, election_id)` — one-way, deterministic hash |
-| [] | `app/db/migrations/` | Migration for `nullifiers` table with insert-only constraint |
-| [] | `tests/test_ballots.py` | Duplicate submission rejected, nullifier stored correctly, no identity linkage |
+| [x] | `app/ballots/models.py` | `Nullifier` model — hash of voter ID + election ID, append-only |
+| [x] | `app/ballots/routes.py` | Nullifier check inside `BallotSubmit.post()` before accepting ballot |
+| [x] | `app/ballots/crypto.py` | `derive_nullifier(voter_id, election_id)` — one-way, deterministic hash |
+| [x] | `app/db/migrations/` | Migration for `nullifiers` table with insert-only constraint |
+| [x] | `tests/test_ballots.py` | Duplicate submission rejected, nullifier stored correctly, no identity linkage |
 
 ---
 
@@ -63,11 +63,11 @@ Use this alongside the README roadmap to know exactly where to work.
 
 | Check | File | Responsibility |
 | --- | --- | --- |
-| [] | `app/admin/tally.py` | `fetch_encrypted_ballots()`, `decrypt_ballots()`, `count_votes()`, `sign_result()` |
-| [] | `app/admin/routes.py` | `Tally` Resource (`GET /admin/tally/<election_id>`) — admin-only, post-close only |
-| [] | `app/ballots/crypto.py` | `decrypt_ballot()` reused here for individual ballot decryption during tally |
-| [] | `app/ballots/models.py` | `TallyResult` model — signed result object, stored post-tally |
-| [] | `tests/test_ballots.py` | Tally produces correct count, blocked on open election, result object is signed |
+| [x] | `app/admin/tally.py` | `fetch_encrypted_ballots()`, `decrypt_ballots()`, `count_votes()`, `sign_result()` |
+| [x] | `app/admin/routes.py` | `Tally` Resource (`GET /admin/tally/<election_id>`) — admin-only, post-close only |
+| [x] | `app/ballots/crypto.py` | `decrypt_ballot()` reused here for individual ballot decryption during tally |
+| [x] | `app/ballots/models.py` | `TallyResult` model — signed result object, stored post-tally |
+| [x] | `tests/test_ballots.py` | Tally produces correct count, blocked on open election, result object is signed |
 
 ---
 
@@ -75,13 +75,13 @@ Use this alongside the README roadmap to know exactly where to work.
 
 | Check | File | Responsibility |
 | --- | --- | --- |
-| [] | `frontend/src/pages/Login.jsx` | Voter login form, MFA prompt hand-off |
-| [] | `frontend/src/pages/Ballot.jsx` | Ballot form — choices, submission, clears state on submit |
-| [] | `frontend/src/pages/Receipt.jsx` | Receipt display post-submission |
-| [] | `frontend/src/pages/admin/Dashboard.jsx` | Election management UI |
-| [] | `frontend/src/pages/admin/AuditLog.jsx` | Live audit log viewer |
-| [] | `frontend/src/pages/admin/Registry.jsx` | Voter registry viewer |
-| [] | `frontend/src/api/client.js` | Fetch wrapper — HTTPS only, JWT tokens in memory (never localStorage) |
+| [x] | `frontend/src/pages/Login.jsx` | Voter login form, MFA prompt hand-off |
+| [x] | `frontend/src/pages/Ballot.jsx` | Ballot form — choices, submission, clears state on submit |
+| [x] | `frontend/src/pages/Receipt.jsx` | Receipt display post-submission |
+| [x] | `frontend/src/pages/admin/Dashboard.jsx` | Election management UI |
+| [x] | `frontend/src/pages/admin/AuditLog.jsx` | Live audit log viewer |
+| [x] | `frontend/src/pages/admin/Registry.jsx` | Voter registry viewer |
+| [x] | `frontend/src/api/client.js` | Fetch wrapper — HTTPS only, JWT tokens in memory (never localStorage) |
 
 > **Note:** Frontend files are not scaffolded by `scaffold.sh`. Run `npm create vite@latest frontend` to initialize, then add these pages manually.
 

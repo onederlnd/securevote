@@ -232,38 +232,38 @@ Development is broken into three phases: core infrastructure, security hardening
 
 ### Phase 1 — Core Infrastructure
 
-- [ ] **Voter registration + identity verification**
+- [x] **Voter registration + identity verification**
   - Voter model with hashed credentials, unique voter ID, and participation status flag
   - Registration endpoint with input validation and duplicate detection
   - Credential issuance flow — voters receive token upon login.
   - Identity verification stubbed initially (real deployments integrate a government ID provider or PKI token)
   - Admin endpoint to manually approve or revoke voter registrations
 
-- [ ] **Election creation and management (admin)**
+- [x] **Election creation and management (admin)**
   - Election model: name, description, candidate/option list, open/close timestamps, status enum (draft, active, closed)
   - Admin-only CRUD endpoints for elections
   - Guard rails: cannot modify a live election, cannot reopen a closed one
   - Election key pair generated at creation time — public key stored, private key handled per threshold scheme in Phase 3
 
-- [ ] **Ballot encryption and submission**
+- [x] **Ballot encryption and submission**
   - Ballot payload encrypted with the election's RSA public key before any persistence
   - Raw choices never written to the database in plaintext at any point
   - Submission endpoint validates voter eligibility, election window, and ballot structure before accepting
   - Encrypted ballot stored with a server-generated timestamp and election ID — no voter identity linkage
 
-- [ ] **One-vote enforcement (nullifier pattern)**
+- [x] **One-vote enforcement (nullifier pattern)**
   - On submission, derive a nullifier hash from the voter ID + election ID using a one-way function
   - Store only the nullifier hash in the voter registry — proves participation without linking identity to ballot
   - Submission endpoint checks nullifier existence before accepting; rejects duplicates with a consistent error
   - Nullifier table is append-only; no delete or update permitted at the application layer
 
-- [ ] **Tally engine**
+- [x] **Tally engine**
   - Admin-only tally endpoint, only accessible after election close
   - Decrypts ballots using the election private key, counts choices, produces a result object
   - Result object is signed by the server before storage to prevent post-hoc tampering
   - Tally operation is logged in full to the audit chain
 
-- [ ] **Frontend (React)**
+- [x] **Frontend (React)**
   - Voter-facing: login flow, MFA prompt, ballot form, submission confirmation, receipt display
   - Admin-facing: election management dashboard, voter registry view, tally trigger, live audit log
   - No ballot choices held in client state longer than necessary; cleared on submission
