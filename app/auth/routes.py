@@ -12,95 +12,93 @@ import re
 
 ns = Namespace("auth", description="Authentication operations")
 
-# CONSTANTS — define once at top, reference by name below
-# EMAIL_RE = re.compile(r"[^@]+@[^@]+\.[^@]+")  # compile regex once, not per request
-# MIN_PASSWORD_LENGTH = 8
+EMAIL_RE = re.compile(r"[^@]+@[^@]+\.[^@]+")
+MIN_PASSWORD_LENGTH = 8
 
 
-# =============================================================================
-# REGISTER
-# =============================================================================
+def voter_to_dict(e):
+    return {
+        "id": e.id,
+        "email": e.email,
+        "status": e.status,
+        "voted": e.voted,
+    }
+
+
 @ns.route("/register")
 class Register(Resource):
     def post(self):
-        # STEP 1 — Parse input
-        #   - data = request.get_json()
-        #   - guard against data being None before calling .get()
-        #     (None happens when body is missing or Content-Type isn't application/json)
-        #   - return 400 if either is missing
+        data = request.get_json()
+        if data is None:
+            return {"message": "Missing data"}, 400
 
-        # STEP 2 — Validate input
-        #   - email: EMAIL_RE.match(email)  ← use the compiled constant above
-        #   - password: len(password) < MIN_PASSWORD_LENGTH
-        #   - return 400 if invalid
+        email = data.get("email")
+        password = data.get("password")
+        if not email or not password:
+            return {"message": "Email and password required"}, 400
 
-        # STEP 3 — Check for duplicate
-        #   - call check_duplicate_voter
-        #   - return 409 if already exists
+        if not EMAIL_RE.match(email):
+            return {"message": "Email mismatch"}, 400
 
-        # STEP 4 — Hash password
-        #   - call hash_password on the plain password
-        #   - NEVER store plain text
+        if len(password) < MIN_PASSWORD_LENGTH:
+            return {"message": "Length error"}, 400
 
-        # STEP 5 — Save to db
-        #   - create Voter with status "pending"
-        #   - db.session.add(voter) then db.session.commit()
+        if check_duplicate_voter(email):
+            return {"message": "Duplicate voter"}, 409
 
-        # STEP 6 — Return 201
-        #   - Flask-RESTX: return {"message": "..."}, 201
-        pass
+        hashed_password = hash_password(password)
+
+        voter = Voter(
+            email=email,
+            password_hash=hashed_password,
+            status="pending",
+        )
+        db.session.add(voter)
+        db.session.commit()
+
+        return {"message": "Voter registered successfully"}, 201
 
 
-# =============================================================================
-# LOGIN
-# =============================================================================
 @ns.route("/login")
 class Login(Resource):
     def post(self):
-        # STEP 1 — Parse input
-        #   - guard against None body
-        #   - return 400 if either is missing
+        data = request.get_json()
+        if data is None:
+            return {"message": "Missing data"}, 400
 
-        # STEP 2 — Look up voter AND verify password
-        #   - Voter.query.filter_by(email=email).first()
-        #   - collapse not found + wrong password into single 401
-        #   - SECURITY: never tell the caller which one failed (prevents user enumeration)
+        email = data.get("email")
+        password = data.get("password")
+        if not email or not password:
+            return {"message": "Email and password required"}, 400
 
-        # STEP 3 — Check account status
-        #   - status must be "approved" — return 403 if not
-        #   - comes AFTER credential check on purpose
-        #   - so 403 only fires on valid credentials (prevents enumeration via status code)
+        voter = Voter.query.filter_by(email=email).first()
+        if not voter or not verify_password(password, voter.password_hash):
+            return {"message": "Invalid credentials"}, 401
 
-        # STEP 4 — Issue tokens
-        #   - call issue_signed_token with voter.id
+        if voter.status != "approved":
+            return {"message": "Account not approved"}, 403
 
-        # STEP 5 — Return tokens
-        #   - tokens is already a dict, return it directly with 200
-        pass
+        token = issue_signed_token(voter.id)
+
+        return token, 200
 
 
-# =============================================================================
-# ADMIN — VOTER MANAGEMENT
-# =============================================================================
 @ns.route("/voter/<int:id>")
 class VoterAdmin(Resource):
     def get(self, id):
-        # STEP 1 — Look up voter
-        #   - db.session.get(Voter, id)  ← preferred over .query.get() in SQLAlchemy 2.x
-        #   - return 404 if not found
+        voter = db.session.get(Voter, id)
+        if not voter:
+            return {"message": "User not found"}, 404
 
-        # STEP 2 — Return voter data
-        #   - Voter has no to_dict() yet, return fields manually
-        #   - include: id, email, status, voted
-        #   - return {"field": value, ...}, 200
-        pass
+        return voter_to_dict(voter), 200
 
     def delete(self, id):
-        # STEP 1 — Look up voter
-        #   - return 404 if not found
 
-        # STEP 2 — Delete and commit
-        #   - db.session.delete(voter) then db.session.commit()
+        voter = db.session.get(Voter, id)
+        if not voter:
+            return {"message": "Voter not found"}, 404
 
-        # STEP 3 — Return 200 with confirmation message
-        pass
+        db.session.delete(voter)
+        db.session.commit()
+
+        return {"message": "Voter deleted"}, 200

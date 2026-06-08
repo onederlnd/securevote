@@ -1,21 +1,4 @@
 # app/ballots/routes.py
-#
-# PURPOSE: Ballot submission and verification endpoints.
-# These are the most security-critical routes in the system.
-# Every step has a reason — don't skip or reorder them.
-#
-# DEPENDENCIES:
-#   - ballots/crypto.py  — encrypt_ballot, derive_nullifier
-#   - ballots/audit.py   — append_record
-#   - ballots/models.py  — Ballot, Election, Nullifier
-#   - auth/models.py     — Voter (for eligibility check)
-#
-# KEY CONCEPTS FOR PCAP/LEARNING:
-#   - @jwt_required(): decorator that blocks the route if no valid JWT present
-#   - get_jwt_identity(): pulls the voter_id out of the JWT payload
-#   - Nullifier: a one-way hash that proves participation without linking
-#     identity to ballot content
-
 from flask import request
 from flask_restx import Namespace, Resource
 from flask_jwt_extended import jwt_required, get_jwt_identity
@@ -25,98 +8,83 @@ from app.ballots.models import Ballot, Election, Nullifier
 from app.ballots.crypto import encrypt_ballot, derive_nullifier
 from app.ballots.audit import append_record
 import hashlib
-import secrets
 
 ns = Namespace("ballots", description="Ballot operations")
 
 
-# =============================================================================
-# SUBMIT BALLOT
-# =============================================================================
 @ns.route("/submit")
 class BallotSubmit(Resource):
     @jwt_required()
     def post(self):
-        # STEP 1 — Identify the voter from the JWT
-        #   - get_jwt_identity()  ← returns the voter_id string stored in the token
-        #   - look up the Voter in db — return 404 if not found
+        voter_id = get_jwt_identity()
+        voter = db.session.get(Voter, voter_id)
 
-        # STEP 2 — Parse and validate the request body
-        #   - request.get_json()
-        #   - guard against None body
-        #   - require: election_id, choice
-        #   - return 400 if either is missing
+        if not voter:
+            return {"message": "Voter not found"}, 404
 
-        # STEP 3 — Look up the election
-        #   - db.session.get(Election, election_id)
-        #   - return 404 if not found
-        #   - return 400 if election status is not "active"
-        #   - SECURITY: also check opens_at <= now <= closes_at
-        #     (status alone is not enough — time window must be valid too)
+        request_json = request.get_json()
+        if request_json is None:
+            return {"message": "JSON empty"}, 400
 
-        # STEP 4 — Check voter eligibility
-        #   - voter.status must be "approved" — return 403 if not
-        #   - voter.voted must be False — return 409 if already voted
-        #     (belt-and-suspenders check before nullifier lookup)
+        election_id = request_json.get("election_id")
+        choice = request_json.get("choice")
+        if not all([election_id, choice]):
+            return {"message": "Fields can not be empty"}, 400
 
-        # STEP 5 — Check nullifier (one-vote enforcement)
-        #   - derive_nullifier(voter.id, election_id)
-        #   - Nullifier.query.filter_by(hash=nullifier_hash).first()
-        #   - return 409 if nullifier already exists
-        #   - SECURITY: this is the authoritative duplicate vote check
-        #     the voter.voted flag above is a fast pre-check only
+        election = db.session.get(Election, election_id)
+        if not election:
+            return {"message": "Election not found"}, 404
 
-        # STEP 6 — Encrypt the ballot
-        #   - payload = {"choice": choice}
-        #   - encrypt_ballot(payload, election.public_key)
-        #   - SECURITY: choice must be encrypted BEFORE any db write
+        if election.status != "active":
+            return {"message": "Election not active"}, 400
 
-        # STEP 7 — Generate receipt token
-        #   - receipt = hashlib.sha256(encrypted_payload.encode("utf-8")).hexdigest()
-        #   - derived from the encrypted ballot — server cannot forge it retroactively
+        if not election.opens_at <= utcnow() <= election.closes_at:
+            return {"message": "Time window not available"}, 400
 
-        # STEP 8 — Save ballot to db
-        #   - Ballot(election_id=..., encrypted_payload=..., receipt_token=receipt)
-        #   - db.session.add(ballot)
-        #   - DO NOT commit yet — all writes should succeed or fail together
+        if voter.status != "approved":
+            return {"message": "Voter not approved"}, 403
 
-        # STEP 9 — Save nullifier to db
-        #   - Nullifier(hash=nullifier_hash, election_id=election_id)
-        #   - db.session.add(nullifier)
+        if voter.voted:
+            return {"message": "Unable to vote twice"}, 409
 
-        # STEP 10 — Mark voter as voted
-        #   - voter.voted = True
+        nullifier = derive_nullifier(voter.id, election_id)
+        nullifier_hash = Nullifier.query.filter_by(hash=nullifier).first()
+        if nullifier_hash:
+            return {"message": "Nullifier already exists"}, 409
 
-        # STEP 11 — Commit all writes atomically
-        #   - db.session.commit()
-        #   - if this fails, none of the above is persisted (atomic)
+        payload = {"choice": choice}
+        encrypted_payload = encrypt_ballot(payload, election.public_key)
 
-        # STEP 12 — Append audit record
-        #   - append_record("ballot.submitted", {"election_id": election_id})
-        #   - NOTE: do NOT include choice or voter_id in the audit payload
-        #     audit log is independently verifiable — don't link identity to vote
+        receipt_token = hashlib.sha256(encrypted_payload.encode("utf-8")).hexdigest()
 
-        # STEP 13 — Return receipt to voter
-        #   - return {"receipt": receipt}, 201
-        pass
+        ballot = Ballot(
+            election_id=election_id,
+            encrypted_payload=encrypted_payload,
+            receipt_token=receipt_token,
+        )
+        db.session.add(ballot)
+
+        nullifier = Nullifier(hash=nullifier, election_id=election_id)
+        db.session.add(nullifier)
+
+        voter.voted = True
+
+        db.session.commit()
+
+        append_record("ballot.submitted", {"election_id": election_id})
+
+        return {"receipt": receipt_token}, 201
 
 
-# =============================================================================
-# VERIFY BALLOT
-# =============================================================================
 @ns.route("/verify/<string:receipt>")
 class BallotVerify(Resource):
     def get(self, receipt):
-        # PURPOSE: allows a voter to confirm their ballot was included
-        # reveals nothing about ballot contents — inclusion only
+        """Allows a voter to confirm their ballot was included"""
+        ballot = Ballot.query.filter_by(receipt_token=receipt).first()
+        if not ballot:
+            return {"message": "Ballot not found"}, 404
 
-        # STEP 1 — Look up ballot by receipt token
-        #   - Ballot.query.filter_by(receipt_token=receipt).first()
-        #   - return 404 if not found
-
-        # STEP 2 — Return confirmation
-        #   - return {"included": True, "submitted_at": ballot.submitted_at.isoformat()}
-        #   - isoformat() converts datetime to a readable string
-        #   - SECURITY: do NOT return election_id, encrypted_payload, or any other fields
-        #     inclusion confirmation only
-        pass
+        return {
+            "included": True,
+            "submitted_at": ballot.submitted_at.isoformat(),
+        }

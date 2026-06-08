@@ -27,8 +27,8 @@ Use this alongside the README roadmap to know exactly where to work.
 
 | Check | File | Responsibility |
 | --- | --- | --- |
-| [] | `app/admin/routes.py` | `ElectionList` Resource (`GET`, `POST /admin/elections`), `Election` Resource (`PUT`, `DELETE /admin/elections/<id>`) |
-| [] | `app/ballots/models.py` | `Election` model — name, candidates, open/close timestamps, status enum, public key ref |
+| [x] | `app/admin/routes.py` | `ElectionList` Resource (`GET`, `POST /admin/elections`), `Election` Resource (`PUT`, `DELETE /admin/elections/<id>`) |
+| [x] | `app/ballots/models.py` | `Election` model — name, candidates, open/close timestamps, status enum, public key ref |
 | [] | `app/ballots/crypto.py` | `generate_election_keypair()` — called on election creation |
 | [] | `app/db/migrations/` | Migration for the `elections` table |
 | [] | `tests/test_ballots.py` | Create election, guard rails (no edit on live, no reopen on closed) |

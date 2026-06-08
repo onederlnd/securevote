@@ -1,0 +1,30 @@
+# docker-compose.yml
+
+services:
+
+  # ==========================================================================
+  # Flask App
+  # ==========================================================================
+  app:
+    build: .
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
+    volumes:
+      # Mount code — changes reflect without rebuildingd
+      - .:/app
+      # Mount db file from host so data persists between container restarts
+      - ./securevote.db:/app/securevote.db
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  # ==========================================================================
+  # Redis — message broker for Celery (Phase 2)
+  # ==========================================================================
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    restart: unless-stopped

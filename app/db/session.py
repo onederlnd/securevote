@@ -7,4 +7,4 @@ db = SQLAlchemy()
 
 # helper - utcnow correction for db
 def utcnow():
-    return datetime.now(timezone.utc)
+    return datetime.now(timezone.utc).replace(tzinfo=None)
