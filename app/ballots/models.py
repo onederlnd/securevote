@@ -38,3 +38,14 @@ class TallyResult(db.Model):
     result = db.Column(db.Text, nullable=False)
     signature = db.Column(db.Text, nullable=False)
     tallied_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+
+
+class AuditEntry(db.Model):
+    __tablename__ = "audit_log"
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_type = db.Column(db.String, nullable=False)
+    payload = db.Column(db.Text, nullable=False)
+    record_hash = db.Column(db.String, nullable=False)
+    prev_hash = db.Column(db.String, nullable=True)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)

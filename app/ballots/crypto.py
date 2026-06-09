@@ -85,3 +85,8 @@ def derive_nullifier(voter_id, election_id):
     nullified_string = hashlib.sha256(combined.encode("utf-8")).hexdigest()
 
     return nullified_string
+
+
+def derive_receipt_token(encrypted_ballot):
+    """Returns a SHA-256 hex digest of the encrypted ballot payload"""
+    return hashlib.sha256(encrypted_ballot.encode("utf-8")).hexdigest()

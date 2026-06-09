@@ -1,35 +1,24 @@
 # app/ballots/audit.py
 
-from app.db.session import db, utcnow
+
 import hashlib
 import json
+from app.db.session import db
+from app.ballots.models import AuditEntry
 
 
-class AuditLog(db.Model):
-    __tablename__ = "audit_log"
-
-    id = db.Column(db.Integer, primary_key=True)
-    event_type = db.Column(db.String, nullable=False)
-    payload = db.Column(db.Text, nullable=False)
-    record_hash = db.Column(db.String, nullable=False)
-    prev_hash = db.Column(db.String, nullable=True)
-    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
-
-
-def append_record(event_type, payload):
+def append_log_entry(event_type, payload):
     """Adds a new record to the chain called after every significant event in the system"""
-    last_record = AuditLog.query.order_by(AuditLog.id.desc()).first()
+    last_record = AuditEntry.query.order_by(AuditEntry.id.desc()).first()
     if last_record:
         prev_hash = last_record.record_hash
     else:
         prev_hash = "genesis"
 
     payload_json = json.dumps(payload, sort_keys=True)
-    prev_hash = f"{event_type}:{payload_json}:{prev_hash}"
+    record_hash = compute_chain_hash(event_type, payload_json, prev_hash)
 
-    record_hash = hashlib.sha256(prev_hash.encode("utf-8")).hexdigest()
-
-    record = AuditLog(
+    record = AuditEntry(
         event_type=event_type,
         payload=payload_json,
         record_hash=record_hash,
@@ -43,12 +32,12 @@ def append_record(event_type, payload):
 
 def get_log():
     """Returns all audit records in chronological order"""
-    records = AuditLog.query.order_by(AuditLog.id.asc()).all()
+    records = AuditEntry.query.order_by(AuditEntry.id.asc()).all()
 
     return records
 
 
-def verify_chain():
+def verify_chain_integrity():
     """Returns True if intact, False if any tampering is detected"""
     log = get_log()
 
@@ -73,6 +62,12 @@ def verify_chain():
 
 def get_record(record_id):
     """Fetch a single audit record by id. Useful for admin inspection or receipt verification"""
-    record = db.session.get(AuditLog, record_id)
+    record = db.session.get(AuditEntry, record_id)
 
     return record
+
+
+def compute_chain_hash(event_type, payload_json, prev_hash):
+    """Returns SHA-256 hex digest of the chain input string"""
+    hash_input = f"{event_type}:{payload_json}:{prev_hash}"
+    return hashlib.sha256(hash_input.encode("utf-8")).hexdigest()

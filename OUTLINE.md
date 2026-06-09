@@ -93,47 +93,47 @@ Use this alongside the README roadmap to know exactly where to work.
 
 ### 2.1 MFA (TOTP)
 
-| File | Responsibility |
-| --- | --- |
-| `app/auth/utils.py` | `generate_totp_secret()`, `generate_qr_code()`, `issue_backup_codes()`, `verify_totp()` |
-| `app/auth/routes.py` | `MFAEnroll` Resource (`POST /auth/mfa/enroll`), `MFAVerify` Resource (`POST /auth/mfa/verify`) |
-| `app/auth/models.py` | Add `totp_secret` + `backup_codes` fields to `Voter` model |
-| `app/db/migrations/` | Migration to add MFA fields to `voters` table |
-| `tests/test_auth.py` | Enrollment flow, valid TOTP accepted, invalid rejected, rate limiting on failures |
+| Check | File | Responsibility |
+| --- | --- | --- |
+| [x] | `app/auth/utils.py` | `generate_totp_secret()`, `generate_qr_code()`, `issue_backup_codes()`, `verify_totp()` |
+| [x] | `app/auth/routes.py` | `MFAEnroll` Resource (`POST /auth/mfa/enroll`), `MFAVerify` Resource (`POST /auth/mfa/verify`) |
+| [x] | `app/auth/models.py` | Add `totp_secret` + `backup_codes` fields to `Voter` model |
+| [x] | `app/db/migrations/` | Migration to add MFA fields to `voters` table |
+| [x] | `tests/test_auth.py` | Enrollment flow, valid TOTP accepted, invalid rejected, rate limiting on failures |
 
 ---
 
 ### 2.2 Cryptographic Receipt + Voter Verification
 
-| File | Responsibility |
-| --- | --- |
-| `app/ballots/crypto.py` | `derive_receipt_token(encrypted_ballot)` — hash of encrypted payload |
-| `app/ballots/routes.py` | Receipt returned in `BallotSubmit.post()` response; `BallotVerify` Resource (`GET /ballots/verify/<receipt>`) |
-| `app/ballots/models.py` | `receipt_token` field on `Ballot` model |
-| `tests/test_ballots.py` | Receipt issued on submit, verify confirms inclusion, reveals no ballot contents |
+| Check | File | Responsibility |
+| --- | --- | --- |
+| [x] | `app/ballots/crypto.py` | `derive_receipt_token(encrypted_ballot)` — hash of encrypted payload |
+| [x] | `app/ballots/routes.py` | Receipt returned in `BallotSubmit.post()` response; `BallotVerify` Resource (`GET /ballots/verify/<receipt>`) |
+| [x] | `app/ballots/models.py` | `receipt_token` field on `Ballot` model |
+| [x] | `tests/test_ballots.py` | Receipt issued on submit, verify confirms inclusion, reveals no ballot contents |
 
 ---
 
 ### 2.3 SHA-256 Audit Log Chain
 
-| File | Responsibility |
-| --- | --- |
-| `app/ballots/audit.py` | `append_log_entry()`, `compute_chain_hash()`, `verify_chain_integrity()` |
-| `app/ballots/models.py` | `AuditEntry` model — event type, payload, timestamp, previous hash, current hash |
-| `app/admin/routes.py` | `AuditLog` Resource (`GET /admin/audit/log`), `AuditVerify` Resource (`GET /admin/audit/verify`) |
-| `app/db/migrations/` | Migration for `audit_log` table — insert-only enforced |
-| `tests/test_audit.py` | Chain builds correctly, tampered entry detected, append-only enforced |
+| Check | File | Responsibility |
+| --- | --- | --- |
+| [x] | `app/ballots/audit.py` | `append_log_entry()`, `compute_chain_hash()`, `verify_chain_integrity()` |
+| [x] | `app/ballots/models.py` | `AuditEntry` model — event type, payload, timestamp, previous hash, current hash |
+| [x] | `app/admin/routes.py` | `AuditLog` Resource (`GET /admin/audit/log`), `AuditVerify` Resource (`GET /admin/audit/verify`) |
+| [x] | `app/db/migrations/` | Migration for `audit_log` table — insert-only enforced |
+| [x] | `tests/test_audit.py` | Chain builds correctly, tampered entry detected, append-only enforced |
 
 ---
 
 ### 2.4 Penetration Testing
 
-| File | Responsibility |
-| --- | --- |
-| `tests/test_auth.py` | JWT forgery, token replay, session fixation cases |
-| `tests/test_ballots.py` | Ballot replay, stuffing, malformed payload injection, race condition on nullifier |
-| `tests/test_audit.py` | Direct DB manipulation detection, chain verification under adversarial input |
-| `scripts/pentest_report.md` | Document findings and remediation — create manually after testing |
+| Check | File | Responsibility |
+| --- | --- | --- |
+| [] | `tests/test_auth.py` | JWT forgery, token replay, session fixation cases |
+| [] | `tests/test_ballots.py` | Ballot replay, stuffing, malformed payload injection, race condition on nullifier |
+| [] | `tests/test_audit.py` | Direct DB manipulation detection, chain verification under adversarial input |
+| [] | `scripts/pentest_report.md` | Document findings and remediation — create manually after testing |
 
 ---
 
@@ -143,13 +143,13 @@ Use this alongside the README roadmap to know exactly where to work.
 
 ### 3.1 Homomorphic Tally
 
-| File | Responsibility |
-| --- | --- |
-| `app/ballots/crypto.py` | Swap RSA for Paillier; add `homomorphic_sum()` for encrypted ballot aggregation |
-| `app/admin/tally.py` | Replace `decrypt_ballots()` + `count_votes()` with homomorphic sum → single aggregate decrypt |
-| `app/ballots/models.py` | Update `Ballot` model to store Paillier ciphertext format |
-| `tests/test_crypto.py` | Paillier encrypt/decrypt round-trip, homomorphic addition correctness |
-| `tests/test_ballots.py` | Tally result matches expected without individual decryption |
+| Check | File | Responsibility |
+| --- | --- | --- |
+| [] | `app/ballots/crypto.py` | Swap RSA for Paillier; add `homomorphic_sum()` for encrypted ballot aggregation |
+| [] | `app/admin/tally.py` | Replace `decrypt_ballots()` + `count_votes()` with homomorphic sum → single aggregate decrypt |
+| [] | `app/ballots/models.py` | Update `Ballot` model to store Paillier ciphertext format |
+| [] | `tests/test_crypto.py` | Paillier encrypt/decrypt round-trip, homomorphic addition correctness |
+| [] | `tests/test_ballots.py` | Tally result matches expected without individual decryption |
 
 > **Dependency note:** Paillier scheme must be decided before Phase 1 key generation. If planning to implement Phase 3, use a Paillier-compatible key pair from the start.
 
@@ -157,13 +157,13 @@ Use this alongside the README roadmap to know exactly where to work.
 
 ### 3.2 Threshold Key Management
 
-| File | Responsibility |
-| --- | --- |
-| `app/ballots/crypto.py` | `split_key()`, `verify_share()`, `reconstruct_key()` — Shamir's Secret Sharing |
-| `app/admin/routes.py` | `TrusteeEnroll` Resource (`POST /admin/trustees/enroll`), `KeyReconstruct` Resource (`POST /admin/tally/reconstruct`) |
-| `app/ballots/models.py` | `Trustee` model — ID, encrypted share, enrollment status |
-| `app/db/migrations/` | Migration for `trustees` table |
-| `tests/test_crypto.py` | Share split + reconstruct round-trip, below-threshold reconstruction fails, audit logged |
+| Check | File | Responsibility |
+| --- | --- | --- |
+| [] | `app/ballots/crypto.py` | `split_key()`, `verify_share()`, `reconstruct_key()` — Shamir's Secret Sharing |
+| [] | `app/admin/routes.py` | `TrusteeEnroll` Resource (`POST /admin/trustees/enroll`), `KeyReconstruct` Resource (`POST /admin/tally/reconstruct`) |
+| [] | `app/ballots/models.py` | `Trustee` model — ID, encrypted share, enrollment status |
+| [] | `app/db/migrations/` | Migration for `trustees` table |
+| [] | `tests/test_crypto.py` | Share split + reconstruct round-trip, below-threshold reconstruction fails, audit logged |
 
 ---
 

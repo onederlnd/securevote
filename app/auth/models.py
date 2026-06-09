@@ -13,3 +13,6 @@ class Voter(db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     status = db.Column(db.String(255), default="pending", nullable=False)
     voted = db.Column(db.Boolean, default=False, nullable=False)
+    totp_secret = db.Column(db.String, nullable=True)
+    totp_enabled = db.Column(db.Boolean, default=False, nullable=False)
+    backup_codes = db.Column(db.Text, nullable=True)

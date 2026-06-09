@@ -1,32 +1,30 @@
+# NOTES
+
 app/db/session.py — create the db instance (5 lines)
 app/main.py — wire db into the Flask app factory
 app/auth/models.py — write the Voter model
 app/ballots/models.py — write Election, Ballot, Nullifier, TallyResult
 Run Alembic to generate and apply the migrations (creates the actual .db file)
 
-# SQLAlchemy
-
-# CREATE a row
+## CREATE a row
 
 voter = Voter(email='randy@example.com', password_hash='abc123')
 db.session.add(voter)
 db.session.commit()
 
-# READ rows
+## READ rows
 
 voter = Voter.query.filter_by(email='randy@example.com').first()
 
-# UPDATE a row
+## UPDATE a row
 
 voter.email = 'new@example.com'
 db.session.commit()
 
-# DELETE a row
+## DELETE a row
 
 db.session.delete(voter)
 db.session.commit()
-
-
 
 Flask-RESTX specifics
 
@@ -52,10 +50,9 @@ One gotcha
 
 SQLite won't enforce nullable=False at the db level the same way Postgres does — your null constraint tests rely on SQLAlchemy raising the error before it hits the db, so make sure you're not catching broad exceptions that swallow it
 
+##
 
-
-# Prompts
-## ADHD-friendly Notes Stub
+### ADHD-friendly Notes Stub
 
 I'm building a Flask voting app called SecureVote. We've completed app/auth/ (models, utils, routes) and app/ballots/ (models, crypto, audit, routes templates). Next up is app/admin/tally.py, app/admin/routes.py, scripts/keygen.py, then test files for ballots, crypto, and audit, then Docker/infra.
 I have ADHD and am learning Python (studying for PCAP). I have a systems, web dev, and marketing background. When giving me notes for new files, use this format:

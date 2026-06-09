@@ -28,9 +28,10 @@ class ProdConfig(Config):
 
 class TestConfig(Config):
     TESTING = True
+    JWT_ALGORITHM = "HS256"
+    SECRET_KEY = os.environ.get("SECRET_KEY", "test-secret-key")
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=1)
-    JWT_SECRET_KEY = "test-jwt-secret"
-    JWT_ALGORITHM = "HS256"
-    SECRET_KEY = "test-secret"
+    JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "test-secret_key")
     TALISMAN_FORCE_HTTPS = False
+    RATELIMIT_STORAGE_URI = "memory://"

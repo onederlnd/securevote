@@ -32,7 +32,7 @@ def create_app(config=None):
         ),
     )
 
-    api = Api(app, prefix="/api")
+    api = Api(app)
     api.add_namespace(auth_ns)
     api.add_namespace(ballots_ns)
     api.add_namespace(admin_ns)

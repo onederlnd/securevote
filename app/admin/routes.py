@@ -5,7 +5,7 @@ from flask_restx import Namespace, Resource
 from app.db.session import db
 from app.ballots.models import Election, TallyResult
 from app.ballots.crypto import generate_election_keypair
-from app.ballots.audit import get_log, verify_chain
+from app.ballots.audit import get_log, verify_chain_integrity
 from app.admin.tally import (
     fetch_encrypted_ballots,
     decrypt_ballots,
@@ -198,7 +198,7 @@ class AuditVerify(Resource):
         Verifies the entire audit chain is unbroken
         Returns pass/fail with a clear message
         """
-        check = verify_chain()
+        check = verify_chain_integrity()
 
         if check:
             return {"valid": True, "message": "Audit chain intact"}, 200

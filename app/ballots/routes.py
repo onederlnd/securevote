@@ -5,9 +5,8 @@ from flask_jwt_extended import jwt_required, get_jwt_identity
 from app.db.session import db, utcnow
 from app.auth.models import Voter
 from app.ballots.models import Ballot, Election, Nullifier
-from app.ballots.crypto import encrypt_ballot, derive_nullifier
-from app.ballots.audit import append_record
-import hashlib
+from app.ballots.crypto import encrypt_ballot, derive_nullifier, derive_receipt_token
+from app.ballots.audit import append_log_entry
 
 ns = Namespace("ballots", description="Ballot operations")
 
@@ -55,7 +54,7 @@ class BallotSubmit(Resource):
         payload = {"choice": choice}
         encrypted_payload = encrypt_ballot(payload, election.public_key)
 
-        receipt_token = hashlib.sha256(encrypted_payload.encode("utf-8")).hexdigest()
+        receipt_token = derive_receipt_token(encrypted_payload)
 
         ballot = Ballot(
             election_id=election_id,
@@ -71,7 +70,7 @@ class BallotSubmit(Resource):
 
         db.session.commit()
 
-        append_record("ballot.submitted", {"election_id": election_id})
+        append_log_entry("ballot.submitted", {"election_id": election_id})
 
         return {"receipt": receipt_token}, 201
 
